@@ -1,0 +1,11 @@
+# build output
+warehouse
+warehouse.exe
+*.o
+
+# runtime data (recreated with sample data on first run)
+data/
+export/
+
+# local tool settings
+.claude/

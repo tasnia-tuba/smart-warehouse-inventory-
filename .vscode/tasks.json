@@ -1,0 +1,28 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Build warehouse",
+            "type": "shell",
+            "command": "gcc",
+            "args": [
+                "-Wall", "-Wextra", "-std=c99", "-g", "-Iinclude",
+                "src/main.c", "src/date.c", "src/utils.c", "src/product.c",
+                "src/inventory.c", "src/analytics.c", "src/storage.c",
+                "-o", "warehouse.exe"
+            ],
+            "options": { "cwd": "${workspaceFolder}" },
+            "problemMatcher": ["$gcc"],
+            "group": { "kind": "build", "isDefault": true }
+        },
+        {
+            "label": "Run warehouse",
+            "type": "shell",
+            "command": "./warehouse.exe",
+            "options": { "cwd": "${workspaceFolder}" },
+            "dependsOn": "Build warehouse",
+            "problemMatcher": [],
+            "presentation": { "focus": true, "panel": "dedicated" }
+        }
+    ]
+}

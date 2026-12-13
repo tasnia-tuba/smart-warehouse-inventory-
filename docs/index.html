@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Smart Warehouse &amp; Inventory Optimization System</title>
+<style>
+  :root {
+    --navy: #1f3a68; --navy-2: #2c4f8a; --gold: #d9a21b; --bg: #f4f6fa; --card: #fff;
+    --text: #1d2433; --muted: #667085; --line: #e3e8f0;
+    --red: #c0392b; --red-bg: #fdecea; --amber: #b7791f; --amber-bg: #fff6e0;
+    --green: #2f855a; --green-bg: #e6f4ec; --blue-bg: #e8eef9;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); font-size: 14px; }
+  header { background: var(--navy); color: #fff; padding: 14px 24px; border-bottom: 4px solid var(--gold); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+  header h1 { margin: 0; font-size: 19px; font-weight: 600; }
+  header .sub { font-size: 12px; opacity: .8; }
+  header .date { font-size: 13px; background: rgba(255,255,255,.12); padding: 6px 10px; border-radius: 6px; }
+  .layout { display: flex; min-height: calc(100vh - 70px); }
+  nav { width: 220px; background: #fff; border-right: 1px solid var(--line); padding: 12px 0; flex-shrink: 0; }
+  nav button { display: block; width: 100%; text-align: left; padding: 10px 20px; border: 0; background: none; font: inherit; color: var(--text); cursor: pointer; border-left: 3px solid transparent; }
+  nav button:hover { background: var(--blue-bg); }
+  nav button.active { border-left-color: var(--gold); background: var(--blue-bg); font-weight: 600; color: var(--navy); }
+  nav .tag { font-size: 11px; color: var(--muted); display: block; }
+  main { flex: 1; padding: 22px 26px; max-width: 1250px; overflow-x: auto; }
+  h2 { margin: 0 0 4px; color: var(--navy); font-size: 20px; }
+  h3 { margin: 0 0 10px; font-size: 15px; color: var(--navy); }
+  .lead { color: var(--muted); margin: 0 0 18px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; margin-bottom: 18px; }
+  .grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); margin-bottom: 18px; }
+  .kpi { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  .kpi .v { font-size: 24px; font-weight: 700; color: var(--navy); font-variant-numeric: tabular-nums; }
+  .kpi .l { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+  .kpi.warn .v { color: var(--amber); } .kpi.bad .v { color: var(--red); }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  @media (max-width: 900px) { .two { grid-template-columns: 1fr; } nav { width: 100%; display: flex; overflow-x: auto; padding: 0; } nav button { white-space: nowrap; border-left: 0; border-bottom: 3px solid transparent; } nav button.active { border-bottom-color: var(--gold); } .layout { flex-direction: column; } nav .tag { display: none; } }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th { text-align: left; font-size: 12px; color: var(--muted); font-weight: 600; padding: 8px 8px; border-bottom: 2px solid var(--line); white-space: nowrap; }
+  td { padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  td.n, th.n { text-align: right; }
+  tr:hover td { background: #fafbfd; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; }
+  .b-red { background: var(--red-bg); color: var(--red); } .b-amber { background: var(--amber-bg); color: var(--amber); }
+  .b-green { background: var(--green-bg); color: var(--green); } .b-blue { background: var(--blue-bg); color: var(--navy); }
+  form.f { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px 14px; align-items: end; }
+  label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  input, select { width: 100%; padding: 8px 10px; border: 1px solid #cfd6e2; border-radius: 6px; font: inherit; background: #fff; }
+  input:focus, select:focus { outline: 2px solid var(--navy-2); outline-offset: -1px; }
+  .btn { background: var(--navy); color: #fff; border: 0; padding: 9px 16px; border-radius: 6px; font: inherit; font-weight: 600; cursor: pointer; }
+  .btn:hover { background: var(--navy-2); }
+  .btn.ghost { background: #fff; color: var(--navy); border: 1px solid #cfd6e2; }
+  .btn.danger { background: var(--red); }
+  .btn.sm { padding: 4px 10px; font-size: 12px; font-weight: 500; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; margin-bottom: 12px; }
+  .row > div { min-width: 150px; }
+  .msg { margin-top: 12px; padding: 10px 12px; border-radius: 6px; font-size: 13px; white-space: pre-wrap; display: none; }
+  .msg.ok { display: block; background: var(--green-bg); color: var(--green); }
+  .msg.err { display: block; background: var(--red-bg); color: var(--red); }
+  .formula { background: var(--blue-bg); border-left: 4px solid var(--navy); padding: 12px 14px; border-radius: 6px; font-family: Consolas, monospace; font-size: 13px; line-height: 1.6; }
+  .empty { color: var(--muted); padding: 10px 0; }
+  .muted { color: var(--muted); }
+  footer { color: var(--muted); font-size: 12px; padding: 10px 0 30px; }
+  a { color: var(--navy-2); }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Smart Warehouse &amp; Inventory Optimization System</h1>
+    <div class="sub">CSE 0613 111L Structured Programming Lab · Project 8 · Web demo of the C console program</div>
+  </div>
+  <div class="date" id="hdrDate"></div>
+</header>
+<div class="layout">
+  <nav id="nav"></nav>
+  <main id="main"></main>
+</div>
+
+<script>
+/* =====================================================================
+   Same logic as the C program (src/*.c), ported to JavaScript.
+   Data is saved in this browser (localStorage) = file persistence.
+   ===================================================================== */
+const KEY = 'smart-warehouse-v1';
+const SAFETY_DAYS = 3, WINDOW = 30, NEAR = 7, DEAD = 30, LEAD = 7;
+const DAY = 86400000;
+let S; // state
+
+/* ---------------- Dates (day numbers) ---------------- */
+const isLeap = y => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+const dim = (m, y) => [31, isLeap(y) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1];
+const toNum = (d, m, y) => Math.round(Date.UTC(y, m - 1, d) / DAY);
+function fmt(n) { const t = new Date(n * DAY); return String(t.getUTCDate()).padStart(2, '0') + '-' + String(t.getUTCMonth() + 1).padStart(2, '0') + '-' + t.getUTCFullYear(); }
+function parseDate(s) {
+  const m = /^\s*(\d{1,2})([-\/])(\d{1,2})\2(\d{4})\s*$/.exec(s || '');
+  if (!m) return null;
+  const d = +m[1], mo = +m[3], y = +m[4];
+  if (y < 1900 || y > 2200 || mo < 1 || mo > 12 || d < 1 || d > dim(mo, y)) return null;
+  return toNum(d, mo, y);
+}
+function systemToday() { const t = new Date(); return toNum(t.getDate(), t.getMonth() + 1, t.getFullYear()); }
+const today = () => S.simDate ?? systemToday();
+
+/* ---------------- Persistence ---------------- */
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* storage unavailable: keep in memory */ } }
+function load() {
+  try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
+  if (!S || !Array.isArray(S.products)) { S = { simDate: null }; sampleData(); save(); }
+}
+
+/* ---------------- Sample data (same as storage.c) ---------------- */
+function sampleData() {
+  const t = systemToday();
+  Object.assign(S, { products: [], batches: [], sales: [], nextP: 1, nextB: 1, nextS: 1 });
+  const P = (name, category, price, supplier, reorder, lead) => S.products.push({ id: S.nextP++, name, category, price, supplier, reorder, lead });
+  P('Fresh Milk 1L', 'Dairy', 95, 'Green Valley Dairy', 40, 2);
+  P('Mineral Water 500ml', 'Beverages', 20, 'Aqua Fresh Ltd', 50, 5);
+  P('Potato Chips 100g', 'Snacks', 40, 'Crunchy Foods', 30, 7);
+  P('Whole Wheat Bread', 'Bakery', 60, 'Golden Bakers', 25, 2);
+  P('Cheddar Cheese 200g', 'Dairy', 320, 'Green Valley Dairy', 10, 5);
+  P('Hand Wash 250ml', 'Personal Care', 150, 'CleanCo', 15, 10);
+  P('Instant Noodles', 'Snacks', 25, 'Crunchy Foods', 20, 7);
+  P('Scented Candle', 'Household', 450, 'HomeGlow', 5, 14);
+  const B = (pid, qty, expIn, recAgo) => S.batches.push({ id: S.nextB++, pid, qty, expiry: t + expIn, received: t - recAgo });
+  B(1, 12, -2, 9); B(1, 18, 3, 4); B(2, 240, 300, 20); B(3, 25, 120, 25); B(3, 10, 150, 3);
+  B(4, 14, 2, 1); B(5, 30, 45, 15); B(6, 60, 700, 40); B(7, 120, 200, 12); B(8, 22, 900, 75);
+  const base = [0, 6, 4, 3, 5, 2, 1, 2, 0];
+  let seed = 12345;
+  for (let day = 29; day >= 0; day--) for (let pid = 1; pid <= 7; pid++) {
+    seed = (Math.imul(seed, 1103515245) + 12345) >>> 0;
+    const qty = base[pid] + ((seed >>> 16) % 3) - 1;
+    if (qty > 0) S.sales.push({ id: S.nextS++, pid, qty, price: prod(pid).price, date: t - day });
+  }
+}
+
+/* ---------------- Member 1: products ---------------- */
+function prod(id) { // binary search: products are kept sorted by ID
+  let lo = 0, hi = S.products.length - 1;
+  while (lo <= hi) { const mid = (lo + hi) >> 1, v = S.products[mid].id; if (v === id) return S.products[mid]; if (v < id) lo = mid + 1; else hi = mid - 1; }
+  return null;
+}
+const pname = id => (prod(id) || { name: '(deleted product)' }).name;
+function insertionSort(arr, cmp) { const a = arr.slice(); for (let i = 1; i < a.length; i++) { const k = a[i]; let j = i - 1; while (j >= 0 && cmp(a[j], k) > 0) { a[j + 1] = a[j]; j--; } a[j + 1] = k; } return a; }
+
+/* ---------------- Member 2: inventory ---------------- */
+const expired = b => b.expiry < today();
+const stock = pid => S.batches.reduce((s, b) => s + (b.pid === pid && !expired(b) ? b.qty : 0), 0);
+const expiredStock = pid => S.batches.reduce((s, b) => s + (b.pid === pid && expired(b) ? b.qty : 0), 0);
+function nextExpiry(pid) { let e = null; for (const b of S.batches) if (b.pid === pid && b.qty > 0 && !expired(b) && (e === null || b.expiry < e)) e = b.expiry; return e; }
+const byExpiry = (a, b) => (a.expiry - b.expiry) || (a.received - b.received);
+function consumeFEFO(pid, qty) {
+  const avail = stock(pid);
+  if (qty <= 0 || qty > avail) return { ok: false, avail };
+  const list = insertionSort(S.batches.filter(b => b.pid === pid && b.qty > 0 && !expired(b)), byExpiry);
+  let rem = qty; const log = [];
+  for (const b of list) { if (rem <= 0) break; const take = Math.min(b.qty, rem); b.qty -= take; rem -= take; log.push(`  - Batch #${b.id} (exp ${fmt(b.expiry)}): took ${take}, left ${b.qty}`); }
+  S.batches = S.batches.filter(b => b.qty > 0);
+  return { ok: true, log };
+}
+const lowList = () => S.products.filter(p => stock(p.id) < p.reorder);
+const nearList = n => insertionSort(S.batches.filter(b => { const l = b.expiry - today(); return l >= 0 && l <= n; }), byExpiry);
+const expiredList = () => S.batches.filter(expired);
+
+/* ---------------- Member 3: analytics ---------------- */
+function avgDaily(pid) { let u = 0; for (const s of S.sales) { const age = today() - s.date; if (s.pid === pid && age >= 0 && age < WINDOW) u += s.qty; } return { units: u, avg: u / WINDOW }; }
+function recommend(p) {
+  const { units, avg } = avgDaily(p.id);
+  const safety = Math.ceil(avg * SAFETY_DAYS - 1e-9), st = stock(p.id);
+  const raw = avg * p.lead + safety - st;
+  return { units, avg, safety, st, raw, rec: raw <= 0 ? 0 : Math.ceil(raw - 1e-9) };
+}
+function totals() {
+  return S.products.map(p => { let u = 0, r = 0; for (const s of S.sales) if (s.pid === p.id) { u += s.qty; r += s.qty * s.price; } return { pid: p.id, units: u, revenue: r }; });
+}
+
+/* ---------------- UI helpers ---------------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const money = v => v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+function table(headers, rows, empty = 'Nothing to show.') {
+  if (!rows.length) return `<div class="empty">${empty}</div>`;
+  return `<table><thead><tr>${headers.map(h => `<th class="${h.endsWith('#') ? 'n' : ''}">${h.replace('#', '')}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((c, i) => `<td class="${headers[i].endsWith('#') ? 'n' : ''}">${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+}
+function status(b) { const l = b.expiry - today(); if (l < 0) return '<span class="badge b-red">EXPIRED</span>'; if (l <= NEAR) return '<span class="badge b-amber">NEAR EXPIRY</span>'; return '<span class="badge b-green">OK</span>'; }
+function msg(id, text, ok) { const m = $(id); m.className = 'msg ' + (ok ? 'ok' : 'err'); m.textContent = text; }
+const productOptions = () => S.products.map(p => `<option value="${p.id}">${p.id} — ${esc(p.name)}</option>`).join('');
+function field(label, id, attrs = '') { return `<div><label for="${id}">${label}</label><input id="${id}" ${attrs}></div>`; }
+function selectField(label, id, opts) { return `<div><label for="${id}">${label}</label><select id="${id}">${opts}</select></div>`; }
+function intOf(id, min, max) { const v = $(id).value.trim(); if (!/^-?\d+$/.test(v)) return null; const n = +v; return n < min || n > max ? null : n; }
+
+/* ---------------- Views ---------------- */
+const VIEWS = {
+  dashboard: { t: 'Dashboard', tag: 'Overview & alerts' },
+  products: { t: 'Products', tag: 'Member 1' },
+  inventory: { t: 'Stock In / Out', tag: 'Member 2' },
+  alerts: { t: 'Alerts & Expiry', tag: 'Member 2' },
+  sales: { t: 'Sales', tag: 'Member 3' },
+  restock: { t: 'Restocking', tag: 'Member 3' },
+  reports: { t: 'Reports', tag: 'Member 3' },
+  settings: { t: 'Data & Settings', tag: 'Export, date, reset' },
+};
+let current = 'dashboard', editing = null;
+
+function render() {
+  $('hdrDate').textContent = 'Working date: ' + fmt(today()) + (S.simDate !== null && S.simDate !== undefined ? ' (simulated)' : '');
+  $('nav').innerHTML = Object.entries(VIEWS).map(([k, v]) => `<button class="${k === current ? 'active' : ''}" onclick="go('${k}')">${v.t}<span class="tag">${v.tag}</span></button>`).join('');
+  $('main').innerHTML = VIEW_FN[current]() + `<footer>Data is saved in this browser. Source code and the C console version: <a href="https://github.com/" id="repoLink">GitHub repository</a>.</footer>`;
+  const repo = location.hostname.endsWith('github.io') ? `https://github.com/${location.hostname.split('.')[0]}/${location.pathname.split('/')[1]}` : null;
+  if (repo) $('repoLink').href = repo;
+  (AFTER[current] || (() => { }))();
+}
+function go(v) { current = v; editing = null; render(); window.scrollTo(0, 0); }
+
+const VIEW_FN = {
+  dashboard() {
+    const value = S.products.reduce((s, p) => s + stock(p.id) * p.price, 0);
+    const rev30 = S.sales.filter(s => today() - s.date >= 0 && today() - s.date < 30).reduce((a, s) => a + s.qty * s.price, 0);
+    const low = lowList(), near = nearList(NEAR), exp = expiredList();
+    const recs = S.products.map(p => ({ p, r: recommend(p) })).filter(x => x.r.rec > 0);
+    return `<h2>Dashboard</h2><p class="lead">Live status of the warehouse on ${fmt(today())}.</p>
+    <div class="grid">
+      <div class="kpi"><div class="l">Products</div><div class="v">${S.products.length}</div></div>
+      <div class="kpi"><div class="l">Stock value</div><div class="v">${money(value)}</div></div>
+      <div class="kpi"><div class="l">Revenue (30 days)</div><div class="v">${money(rev30)}</div></div>
+      <div class="kpi ${low.length ? 'warn' : ''}"><div class="l">Low stock</div><div class="v">${low.length}</div></div>
+      <div class="kpi ${near.length ? 'warn' : ''}"><div class="l">Near expiry (${NEAR}d)</div><div class="v">${near.length}</div></div>
+      <div class="kpi ${exp.length ? 'bad' : ''}"><div class="l">Expired batches</div><div class="v">${exp.length}</div></div>
+    </div>
+    <div class="two">
+      <div class="card"><h3>Low-stock alert</h3>${table(['Product', 'Stock#', 'Reorder#'], low.map(p => [esc(p.name), stock(p.id), p.reorder]), 'All products are above reorder level.')}</div>
+      <div class="card"><h3>Restock now</h3>${table(['Product', 'Stock#', 'Order qty#'], recs.map(x => [esc(x.p.name), x.r.st, `<b>${x.r.rec}</b>`]), 'No orders needed.')}</div>
+      <div class="card"><h3>Expiring soon</h3>${table(['Batch', 'Product', 'Qty#', 'Expiry', 'Status'], near.map(b => ['#' + b.id, esc(pname(b.pid)), b.qty, fmt(b.expiry), status(b)]), 'Nothing expires within 7 days.')}</div>
+      <div class="card"><h3>Expired (cannot be sold)</h3>${table(['Batch', 'Product', 'Qty#', 'Expiry', 'Status'], exp.map(b => ['#' + b.id, esc(pname(b.pid)), b.qty, fmt(b.expiry), status(b)]), 'No expired batches.')}</div>
+    </div>`;
+  },
+
+  products() {
+    const p = editing ? prod(editing) : null;
+    const v = k => p ? esc(p[k]) : '';
+    return `<h2>Products</h2><p class="lead">Register, update, delete, search and sort products. Search by ID uses binary search; sorting uses insertion sort.</p>
+    <div class="card"><h3>${p ? 'Update product #' + p.id : 'Register product'}</h3>
+      <form class="f" onsubmit="saveProduct(event)">
+        ${field('Name', 'pName', `value="${v('name')}" maxlength="49"`)}
+        ${field('Category', 'pCat', `value="${v('category')}" maxlength="29" list="cats"`)}
+        ${field('Unit price', 'pPrice', `value="${p ? p.price : ''}" inputmode="decimal"`)}
+        ${field('Supplier', 'pSup', `value="${v('supplier')}" maxlength="49"`)}
+        ${field('Reorder level', 'pReorder', `value="${p ? p.reorder : ''}" inputmode="numeric"`)}
+        ${field('Lead time (days)', 'pLead', `value="${p ? p.lead : LEAD}" inputmode="numeric"`)}
+        <div><button class="btn">${p ? 'Save changes' : 'Register'}</button> ${p ? '<button type="button" class="btn ghost" onclick="go(\'products\')">Cancel</button>' : ''}</div>
+      </form>
+      <datalist id="cats">${[...new Set(S.products.map(x => x.category))].map(c => `<option value="${esc(c)}">`).join('')}</datalist>
+      <div id="pMsg" class="msg"></div>
+    </div>
+    <div class="card"><h3>Product list</h3>
+      <div class="row">
+        ${selectField('Search by', 'sBy', '<option value="name">Name</option><option value="id">ID</option><option value="category">Category</option><option value="supplier">Supplier</option>')}
+        ${field('Search text', 'sText', 'oninput="drawProducts()" placeholder="type to filter"')}
+        ${selectField('Sort by', 'sKey', '<option value="id">ID</option><option value="stock">Stock quantity</option><option value="price">Unit price</option><option value="expiry">Nearest expiry</option><option value="name">Name</option>')}
+        ${selectField('Order', 'sOrd', '<option value="1">Ascending</option><option value="-1">Descending</option>')}
+      </div>
+      <div id="pTable"></div>
+    </div>
+    <div class="card"><h3>Categories</h3>${table(['Category', 'Products#'], Object.entries(S.products.reduce((a, p) => (a[p.category] = (a[p.category] || 0) + 1, a), {})).map(([c, n]) => [esc(c), n]))}</div>`;
+  },
+
+  inventory() {
+    return `<h2>Stock In / Stock Out</h2><p class="lead">Stock-in creates a batch. Stock-out consumes batches by earliest expiry first (FEFO) and rejects quantities beyond available non-expired stock.</p>
+    <div class="two">
+      <div class="card"><h3>Stock in (new batch)</h3>
+        <form class="f" onsubmit="doStockIn(event)">
+          ${selectField('Product', 'iPid', productOptions())}
+          ${field('Quantity', 'iQty', 'inputmode="numeric"')}
+          ${field('Received date (DD-MM-YYYY)', 'iRec', `value="${fmt(today())}"`)}
+          ${field('Expiry date (DD-MM-YYYY)', 'iExp', 'placeholder="e.g. 15-08-2027"')}
+          <div><button class="btn">Add batch</button></div>
+        </form><div id="iMsg" class="msg"></div></div>
+      <div class="card"><h3>Stock out (damage / transfer)</h3>
+        <form class="f" onsubmit="doStockOut(event)">
+          ${selectField('Product', 'oPid', productOptions())}
+          ${field('Quantity', 'oQty', 'inputmode="numeric"')}
+          <div><button class="btn">Remove stock</button></div>
+        </form><p class="muted">For customer sales use the Sales page.</p><div id="oMsg" class="msg"></div></div>
+    </div>
+    <div class="card"><h3>All batches (sorted by expiry) <button class="btn sm danger" style="float:right" onclick="dispose()">Dispose expired</button></h3>
+      ${table(['Batch', 'PID#', 'Product', 'Qty#', 'Received', 'Expiry', 'Days left#', 'Status'], insertionSort(S.batches, byExpiry).map(b => ['#' + b.id, b.pid, esc(pname(b.pid)), b.qty, fmt(b.received), fmt(b.expiry), b.expiry - today(), status(b)]))}
+    </div>`;
+  },
+
+  alerts() {
+    return `<h2>Alerts &amp; Expiry Monitoring</h2><p class="lead">A batch is expired when its expiry date is before the working date. Expired stock is excluded from sellable stock.</p>
+    <div class="card"><h3>Low stock (below reorder level)</h3>${table(['ID#', 'Product', 'Category', 'Stock#', 'Reorder#', 'Shortfall#'], lowList().map(p => [p.id, esc(p.name), esc(p.category), stock(p.id), p.reorder, p.reorder - stock(p.id)]), 'All products are at or above reorder level.')}</div>
+    <div class="card"><h3>Near expiry</h3><div class="row">${field('Within N days', 'nDays', `value="${NEAR}" inputmode="numeric" oninput="drawNear()"`)}</div><div id="nearT"></div></div>
+    <div class="card"><h3>Expired (flagged)</h3>${(() => { const e = expiredList(); const lost = e.reduce((s, b) => s + b.qty * (prod(b.pid) || { price: 0 }).price, 0); return table(['Batch', 'Product', 'Qty#', 'Expiry', 'Days ago#', 'Status'], e.map(b => ['#' + b.id, esc(pname(b.pid)), b.qty, fmt(b.expiry), today() - b.expiry, status(b)]), 'No expired batches.') + (e.length ? `<p class="muted">Value lost: <b>${money(lost)}</b></p>` : ''); })()}</div>`;
+  },
+
+  sales() {
+    const recent = insertionSort(S.sales, (a, b) => b.date - a.date || b.id - a.id).slice(0, 40);
+    return `<h2>Sales</h2><p class="lead">Each sale consumes stock FEFO and is written to the sales log.</p>
+    <div class="card"><h3>Record sale</h3>
+      <form class="f" onsubmit="doSale(event)">
+        ${selectField('Product', 'sPid', productOptions())}
+        ${field('Quantity', 'sQty', 'inputmode="numeric"')}
+        ${field('Sale date (DD-MM-YYYY)', 'sDate', `value="${fmt(today())}"`)}
+        <div><button class="btn">Record sale</button></div>
+      </form><div id="sMsg" class="msg"></div></div>
+    <div class="card"><h3>Sales log (latest 40 of ${S.sales.length})</h3>${table(['Sale', 'Date', 'Product', 'Qty#', 'Price#', 'Amount#'], recent.map(s => ['#' + s.id, fmt(s.date), esc(pname(s.pid)), s.qty, money(s.price), money(s.qty * s.price)]), 'No sales yet.')}</div>`;
+  },
+
+  restock() {
+    const rows = S.products.map(p => { const r = recommend(p); const st = r.rec > 0 ? '<span class="badge b-red">ORDER</span>' : r.st < p.reorder ? '<span class="badge b-amber">LOW*</span>' : '<span class="badge b-green">OK</span>'; return [p.id, esc(p.name), r.st, r.avg.toFixed(2), p.lead, r.safety, p.reorder, `<b>${r.rec}</b>`, st]; });
+    const cost = S.products.reduce((s, p) => s + recommend(p).rec * p.price, 0);
+    return `<h2>Restocking Recommendations</h2><p class="lead">Calculated from the sales log of the last ${WINDOW} days.</p>
+    <div class="formula">Recommended = Avg daily sales × Lead time + Safety stock − Current stock<br>
+    Avg daily sales = units sold in last ${WINDOW} days ÷ ${WINDOW}<br>Safety stock = ⌈Avg daily sales × ${SAFETY_DAYS} days⌉<br>Rounded up; a negative result means no order (0).</div><br>
+    <div class="card">${table(['ID#', 'Product', 'Stock#', 'Avg/day#', 'Lead#', 'Safety#', 'Reorder#', 'Recommend#', 'Status'], rows)}
+    <p class="muted">Estimated order cost: <b>${money(cost)}</b> · LOW* = below reorder level but no recent sales, review manually.</p></div>
+    <div class="card"><h3>Step-by-step calculation</h3><div class="row">${selectField('Product', 'xPid', productOptions())}</div><div id="explain" class="formula"></div></div>`;
+  },
+
+  reports() {
+    const val = S.products.map(p => [p.id, esc(p.name), esc(p.category), stock(p.id), money(p.price), money(stock(p.id) * p.price)]);
+    const totalVal = S.products.reduce((s, p) => s + stock(p.id) * p.price, 0), expVal = S.products.reduce((s, p) => s + expiredStock(p.id) * p.price, 0);
+    const cats = {}; const T = totals();
+    S.products.forEach((p, i) => { const c = cats[p.category] = cats[p.category] || { n: 0, st: 0, val: 0, sold: 0, rev: 0 }; c.n++; c.st += stock(p.id); c.val += stock(p.id) * p.price; c.sold += T[i].units; c.rev += T[i].revenue; });
+    const abcT = insertionSort(T, (a, b) => b.revenue - a.revenue), totalRev = abcT.reduce((s, t) => s + t.revenue, 0);
+    let cum = 0; const abc = abcT.map(t => { const share = totalRev ? t.revenue * 100 / totalRev : 0; const cls = t.revenue <= 0 ? 'C' : cum < 80 ? 'A' : cum < 95 ? 'B' : 'C'; cum += share; return [t.pid, esc(pname(t.pid)), money(t.revenue), share.toFixed(2), cum.toFixed(2), `<span class="badge ${cls === 'A' ? 'b-red' : cls === 'B' ? 'b-amber' : 'b-blue'}">${cls}</span>`]; });
+    const sup = {}; S.products.forEach(p => { const s = sup[p.supplier] = sup[p.supplier] || { n: 0, low: 0, units: 0, cost: 0 }; const r = recommend(p); s.n++; if (stock(p.id) < p.reorder) s.low++; s.units += r.rec; s.cost += r.rec * p.price; });
+    return `<h2>Reports &amp; Analytics</h2><p class="lead">Valuation, category summary, top sellers, sales by period, ABC classification, dead stock and suppliers.</p>
+    <div class="card"><h3>Stock valuation</h3>${table(['ID#', 'Product', 'Category', 'Stock#', 'Price#', 'Value#'], val)}<p class="muted">Sellable value <b>${money(totalVal)}</b> · Expired stock value ${money(expVal)} (excluded)</p></div>
+    <div class="card"><h3>Category summary</h3>${table(['Category', 'Products#', 'Stock#', 'Stock value#', 'Units sold#', 'Revenue#'], Object.entries(cats).map(([k, c]) => [esc(k), c.n, c.st, money(c.val), c.sold, money(c.rev)]))}</div>
+    <div class="two">
+      <div class="card"><h3>Top-selling products</h3><div class="row">${field('Show top N', 'topN', 'value="5" inputmode="numeric" oninput="drawTop()"')}</div><div id="topT"></div></div>
+      <div class="card"><h3>Dead stock</h3><div class="row">${field('No sale for N days', 'deadN', `value="${DEAD}" inputmode="numeric" oninput="drawDead()"`)}</div><div id="deadT"></div></div>
+    </div>
+    <div class="card"><h3>Sales by period</h3><div class="row">${field('From (DD-MM-YYYY)', 'pFrom', `value="${fmt(today() - 29)}"`)}${field('To (DD-MM-YYYY)', 'pTo', `value="${fmt(today())}"`)}<div><button class="btn" onclick="drawPeriod()">Show</button></div></div><div id="periodT"></div></div>
+    <div class="card"><h3>ABC classification (by revenue)</h3><p class="muted">A = first 80% of revenue, B = next 15%, C = remaining 5% or no sales.</p>${table(['ID#', 'Product', 'Revenue#', 'Share %#', 'Cum %#', 'Class'], abc)}</div>
+    <div class="card"><h3>Supplier summary</h3>${table(['Supplier', 'Products#', 'Low stock#', 'Units to buy#', 'Order cost#'], Object.entries(sup).map(([k, s]) => [esc(k), s.n, s.low, s.units, money(s.cost)]))}</div>`;
+  },
+
+  settings() {
+    return `<h2>Data &amp; Settings</h2><p class="lead">Data persists in this browser after reload (the C version saves to text files in <code>data/</code>).</p>
+    <div class="card"><h3>CSV export</h3><div class="row">
+      <button class="btn" onclick="csv('products')">products.csv</button><button class="btn" onclick="csv('batches')">batches.csv</button>
+      <button class="btn" onclick="csv('sales')">sales.csv</button><button class="btn" onclick="csv('restock')">restock.csv</button></div></div>
+    <div class="card"><h3>Working date</h3><p class="muted">Simulate another day to test expiry alerts.</p>
+      <div class="row">${field('Date (DD-MM-YYYY)', 'simD', `value="${fmt(today())}"`)}<div><button class="btn" onclick="setSim()">Set date</button></div><div><button class="btn ghost" onclick="S.simDate=null;save();render()">Use system date</button></div></div><div id="dMsg" class="msg"></div></div>
+    <div class="card"><h3>Reset</h3><div class="row"><button class="btn danger" onclick="if(confirm('Replace ALL data with fresh sample data?')){S.simDate=null;sampleData();save();render();}">Reload sample data</button></div></div>`;
+  },
+};
+
+/* ---------------- Post-render hooks & actions ---------------- */
+const AFTER = {
+  products() { ['sBy', 'sKey', 'sOrd'].forEach(i => $(i).onchange = drawProducts); drawProducts(); },
+  alerts() { drawNear(); },
+  restock() { $('xPid').onchange = drawExplain; drawExplain(); },
+  reports() { drawTop(); drawDead(); drawPeriod(); },
+};
+
+function drawProducts() {
+  const by = $('sBy').value, txt = $('sText').value.trim().toLowerCase(), key = $('sKey').value, ord = +$('sOrd').value;
+  let list = S.products;
+  if (txt) list = by === 'id' ? (prod(+txt) ? [prod(+txt)] : []) : list.filter(p => p[by].toLowerCase().includes(txt));
+  const cmp = { id: (a, b) => a.id - b.id, stock: (a, b) => stock(a.id) - stock(b.id), price: (a, b) => a.price - b.price, name: (a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()), expiry: (a, b) => { const x = nextExpiry(a.id), y = nextExpiry(b.id); if (x === null && y === null) return 0; if (x === null) return 1; if (y === null) return -1; return x - y; } }[key];
+  list = insertionSort(list, (a, b) => ord * cmp(a, b));
+  $('pTable').innerHTML = table(['ID#', 'Name', 'Category', 'Price#', 'Supplier', 'Reorder#', 'Lead#', 'Stock#', 'Next expiry', ''], list.map(p => { const e = nextExpiry(p.id); return [p.id, esc(p.name), esc(p.category), money(p.price), esc(p.supplier), p.reorder, p.lead, stock(p.id) < p.reorder ? `<span class="badge b-amber">${stock(p.id)}</span>` : stock(p.id), e === null ? '–' : fmt(e), `<button class="btn sm ghost" onclick="editing=${p.id};render()">Edit</button> <button class="btn sm danger" onclick="delProduct(${p.id})">Delete</button>`]; }), 'No matching products.');
+}
+function saveProduct(e) {
+  e.preventDefault();
+  const name = $('pName').value.trim(), cat = $('pCat').value.trim(), sup = $('pSup').value.trim();
+  const price = parseFloat($('pPrice').value), reorder = intOf('pReorder', 0, 1e6), lead = intOf('pLead', 1, 365);
+  if (!name || !cat || !sup) return msg('pMsg', 'Name, category and supplier are required.');
+  if (!/^\d+(\.\d+)?$/.test($('pPrice').value.trim()) || !(price >= 0.01)) return msg('pMsg', 'Unit price must be a number ≥ 0.01.');
+  if (reorder === null) return msg('pMsg', 'Reorder level must be a whole number 0 – 1,000,000.');
+  if (lead === null) return msg('pMsg', 'Lead time must be a whole number 1 – 365.');
+  const dup = S.products.find(p => p.name.toLowerCase() === name.toLowerCase() && p.id !== editing);
+  if (dup) return msg('pMsg', `A product named "${dup.name}" already exists (ID ${dup.id}).`);
+  if (editing) { Object.assign(prod(editing), { name, category: cat, price, supplier: sup, reorder, lead }); save(); const id = editing; editing = null; render(); msg('pMsg', `Product ${id} updated.`, true); }
+  else { const id = S.nextP++; S.products.push({ id, name, category: cat, price, supplier: sup, reorder, lead }); save(); render(); msg('pMsg', `Product "${name}" registered with ID ${id}.`, true); }
+}
+function delProduct(id) {
+  if (!confirm(`Delete product ${id} (${pname(id)}) and all of its batches? Sales history is kept.`)) return;
+  S.batches = S.batches.filter(b => b.pid !== id); S.products = S.products.filter(p => p.id !== id); save(); render();
+}
+function doStockIn(e) {
+  e.preventDefault();
+  const pid = +$('iPid').value, qty = intOf('iQty', 1, 1e6), rec = parseDate($('iRec').value), exp = parseDate($('iExp').value);
+  if (!prod(pid)) return msg('iMsg', 'Choose a product.');
+  if (qty === null) return msg('iMsg', 'Quantity must be a whole number 1 – 1,000,000.');
+  if (rec === null) return msg('iMsg', `Invalid received date "${$('iRec').value}". Use DD-MM-YYYY with a real calendar date.`);
+  if (exp === null) return msg('iMsg', `Invalid expiry date "${$('iExp').value}". Use DD-MM-YYYY with a real calendar date (e.g. 30-02-2027 is invalid).`);
+  if (rec > today()) return msg('iMsg', 'Received date cannot be in the future.');
+  if (exp <= rec) return msg('iMsg', 'Expiry date must be after the received date.');
+  if (exp < today()) return msg('iMsg', 'This batch is already expired. Rejected.');
+  const id = S.nextB++; S.batches.push({ id, pid, qty, expiry: exp, received: rec }); save(); render();
+  msg('iMsg', `Batch #${id} created: ${qty} × ${pname(pid)}, expires ${fmt(exp)}. New stock: ${stock(pid)}.`, true);
+}
+function doStockOut(e) {
+  e.preventDefault();
+  const pid = +$('oPid').value, qty = intOf('oQty', 1, 1e6);
+  if (qty === null) return msg('oMsg', 'Quantity must be a whole number ≥ 1.');
+  const r = consumeFEFO(pid, qty);
+  if (!r.ok) return msg('oMsg', `REJECTED: requested ${qty} but only ${r.avail} unit(s) of non-expired stock available.`);
+  save(); render(); msg('oMsg', `Stock-out complete. Remaining stock: ${stock(pid)}\nFEFO allocation:\n${r.log.join('\n')}`, true);
+}
+function doSale(e) {
+  e.preventDefault();
+  const pid = +$('sPid').value, qty = intOf('sQty', 1, 1e6), d = parseDate($('sDate').value), p = prod(pid);
+  if (qty === null) return msg('sMsg', 'Quantity must be a whole number ≥ 1.');
+  if (d === null) return msg('sMsg', `Invalid date "${$('sDate').value}". Use DD-MM-YYYY.`);
+  if (d > today()) return msg('sMsg', 'Sale date cannot be in the future.');
+  const r = consumeFEFO(pid, qty);
+  if (!r.ok) return msg('sMsg', `REJECTED: requested ${qty} but only ${r.avail} unit(s) of non-expired stock available.`);
+  const id = S.nextS++; S.sales.push({ id, pid, qty, price: p.price, date: d }); save(); render();
+  const low = stock(pid) < p.reorder ? `\n⚠ LOW-STOCK ALERT: ${p.name} is now below its reorder level (${p.reorder}).` : '';
+  msg('sMsg', `Sale #${id} recorded: ${qty} × ${p.name} = ${money(qty * p.price)}. Remaining stock: ${stock(pid)}\nFEFO allocation:\n${r.log.join('\n')}${low}`, true);
+}
+function dispose() {
+  const e = expiredList(); if (!e.length) return alert('Nothing to dispose.');
+  if (!confirm(`Remove ${e.length} expired batch(es) (${e.reduce((s, b) => s + b.qty, 0)} units)?`)) return;
+  S.batches = S.batches.filter(b => !expired(b)); save(); render();
+}
+function drawNear() { const n = intOf('nDays', 0, 3650); $('nearT').innerHTML = n === null ? '<div class="msg err" style="display:block">Enter a whole number of days.</div>' : table(['Batch', 'Product', 'Qty#', 'Expiry', 'Days left#', 'Status'], nearList(n).map(b => ['#' + b.id, esc(pname(b.pid)), b.qty, fmt(b.expiry), b.expiry - today(), status(b)]), `No batches expire within ${n} day(s).`); }
+function drawExplain() {
+  const p = prod(+$('xPid').value); if (!p) { $('explain').textContent = 'No products.'; return; }
+  const r = recommend(p);
+  $('explain').innerHTML = `Product              : ${esc(p.name)} (ID ${p.id})<br>Units sold (last ${WINDOW}d): ${r.units}<br>Avg daily sales      : ${r.units} / ${WINDOW} = ${r.avg.toFixed(2)} units/day<br>Lead time            : ${p.lead} day(s)<br>Demand in lead time  : ${r.avg.toFixed(2)} × ${p.lead} = ${(r.avg * p.lead).toFixed(2)}<br>Safety stock         : ⌈${r.avg.toFixed(2)} × ${SAFETY_DAYS}⌉ = ${r.safety}<br>Current stock        : ${r.st}<br>Raw result           : ${(r.avg * p.lead).toFixed(2)} + ${r.safety} − ${r.st} = ${r.raw.toFixed(2)}<br><b>RECOMMENDED ORDER    : ${r.rec} unit(s) from ${esc(p.supplier)} (cost ${money(r.rec * p.price)})</b>`.replace(/ {2,}/g, m => '&nbsp;'.repeat(m.length));
+}
+function drawTop() { const n = intOf('topN', 1, 500) || 5; const t = insertionSort(totals(), (a, b) => b.units - a.units).slice(0, n); $('topT').innerHTML = table(['Rank#', 'Product', 'Units#', 'Revenue#'], t.map((x, i) => [i + 1, esc(pname(x.pid)), x.units, money(x.revenue)])); }
+function drawDead() {
+  const n = intOf('deadN', 1, 3650) || DEAD;
+  const rows = S.products.filter(p => stock(p.id) > 0).map(p => { const last = S.sales.filter(s => s.pid === p.id).reduce((m, s) => Math.max(m, s.date), -Infinity); return { p, last }; }).filter(x => x.last === -Infinity || today() - x.last >= n);
+  $('deadT').innerHTML = table(['Product', 'Stock#', 'Value#', 'Last sale'], rows.map(x => [esc(x.p.name), stock(x.p.id), money(stock(x.p.id) * x.p.price), x.last === -Infinity ? 'never' : fmt(x.last)]), 'No dead stock.');
+}
+function drawPeriod() {
+  const f = parseDate($('pFrom').value), t = parseDate($('pTo').value);
+  if (f === null || t === null) { $('periodT').innerHTML = '<div class="msg err" style="display:block">Invalid date. Use DD-MM-YYYY with a real calendar date.</div>'; return; }
+  if (f > t) { $('periodT').innerHTML = '<div class="msg err" style="display:block">"From" must not be after "To".</div>'; return; }
+  const list = S.sales.filter(s => s.date >= f && s.date <= t), per = {};
+  let u = 0, r = 0; list.forEach(s => { u += s.qty; r += s.qty * s.price; const x = per[s.pid] = per[s.pid] || { units: 0, rev: 0 }; x.units += s.qty; x.rev += s.qty * s.price; });
+  const rows = insertionSort(Object.entries(per), (a, b) => b[1].rev - a[1].rev).map(([pid, x]) => [pid, esc(pname(+pid)), x.units, money(x.rev)]);
+  $('periodT').innerHTML = `<p><b>${list.length}</b> sale(s), <b>${u}</b> unit(s), revenue <b>${money(r)}</b> over ${t - f + 1} day(s) (avg ${money(r / (t - f + 1))}/day)</p>` + table(['ID#', 'Product', 'Units#', 'Revenue#'], rows, 'No sales in this period.');
+}
+function setSim() { const d = parseDate($('simD').value); if (d === null) return msg('dMsg', 'Invalid date. Use DD-MM-YYYY with a real calendar date.'); S.simDate = d; save(); render(); }
+function csv(kind) {
+  const q = v => typeof v === 'string' ? '"' + v.replace(/"/g, '""') + '"' : v;
+  let rows;
+  if (kind === 'products') rows = [['id', 'name', 'category', 'unit_price', 'supplier', 'reorder_level', 'lead_time_days', 'stock', 'stock_value'], ...S.products.map(p => [p.id, p.name, p.category, p.price.toFixed(2), p.supplier, p.reorder, p.lead, stock(p.id), (stock(p.id) * p.price).toFixed(2)])];
+  if (kind === 'batches') rows = [['batch_id', 'product_id', 'product', 'quantity', 'received', 'expiry', 'status'], ...S.batches.map(b => [b.id, b.pid, pname(b.pid), b.qty, fmt(b.received), fmt(b.expiry), expired(b) ? 'EXPIRED' : 'OK'])];
+  if (kind === 'sales') rows = [['sale_id', 'date', 'product_id', 'product', 'quantity', 'unit_price', 'amount'], ...S.sales.map(s => [s.id, fmt(s.date), s.pid, pname(s.pid), s.qty, s.price.toFixed(2), (s.qty * s.price).toFixed(2)])];
+  if (kind === 'restock') rows = [['product_id', 'product', 'supplier', 'stock', 'avg_daily_sales', 'lead_time', 'safety_stock', 'recommended_qty'], ...S.products.map(p => { const r = recommend(p); return [p.id, p.name, p.supplier, r.st, r.avg.toFixed(2), p.lead, r.safety, r.rec]; })];
+  const blob = new Blob([rows.map(r => r.map(q).join(',')).join('\n')], { type: 'text/csv' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = kind + '.csv'; a.click(); URL.revokeObjectURL(a.href);
+}
+
+load();
+render();
+</script>
+</body>
+</html>
